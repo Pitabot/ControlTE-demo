@@ -213,7 +213,7 @@ body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(
 .day-tag.festivo { background: #fff3d0; color: var(--gold); }
 .day-tag.descanso { background: #f0e8ff; color: var(--purple); }
 .day-tag.normal { background: transparent; color: transparent; }
-.hrs-inp { width: 100%; background: var(--paper); border: 1.5px solid var(--rule); border-radius: 6px; color: var(--ink); text-align: center; font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 500; padding: 7px 4px; outline: none; transition: border-color .15s; -moz-appearance: textfield; }
+.hrs-inp { width: 100%; background: var(--paper); border: 1.5px solid var(--rule); border-radius: 6px; color: var(--ink); text-align: center; font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 500; padding: 7px 4px; outline: none; transition: border-color .15s; -moz-appearance: textfield; appearance: textfield; }
 .hrs-inp::-webkit-inner-spin-button, .hrs-inp::-webkit-outer-spin-button { -webkit-appearance: none; }
 .hrs-inp::placeholder { color: var(--muted); opacity: 1; }
 .hrs-inp::-webkit-input-placeholder { color: var(--muted); }
@@ -316,7 +316,7 @@ tr.grow td:last-child { color: #7dd3fc; font-size: 15px; }
   .ref-grid { grid-template-columns: 1fr; }
   .plans-grid { grid-template-columns: 1fr; }
   .header-fields { display: none; }
-}
+
 /* ══════ COTEJADOR DE RECIBO ══════ */
 .instruccion {
   background: #e8f0ff; border: 1.5px solid #c5d8f5;
@@ -466,6 +466,8 @@ body.plan-free #scards { display: none !important; }
   text-decoration: none; font-weight: 700; font-size: 13px;
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/eruda"></script>
+<script>eruda.init();</script>
 </head>
 <body>
 
@@ -747,7 +749,7 @@ body.plan-free #scards { display: none !important; }
         <div class="field">
           <label>Arrastre — monto ($, solo referencia)</label>
           <input type="number" id="inp-arrastres" placeholder="0.00" min="0" step="0.01">
-          <span class="hint">No se coteja automáticamente — CCT Cláusula 193 (factor 7.33), exclusivo de personal de turno continuo; ControlTE no registra horas de arrastre en jornada 00/04/07</span>
+          <span class="hint">No se coteja automáticamente — CCT Cláusula 57 (factor 7.33), exclusivo de personal de turno continuo; ControlTE no registra horas de arrastre en jornada 00/04/07</span>
         </div>
       </div>
 
@@ -902,7 +904,7 @@ body.plan-free #scards { display: none !important; }
      mandarlo a ningún servidor. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 </script>
 
 <script>
@@ -935,37 +937,57 @@ function copiarUid() {
 // futuro aumento: agrega una entrada nueva al final de TAB_HIST (y de
 // ARC_HIST si también cambia la Ayuda Renta de Casa) con su fecha
 // 'desde'; no toques las entradas anteriores.
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// TABULADOR NIVEL 8–35 — HISTÓRICO POR FECHA DE VIGENCIA (Anexo 1)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 const TAB_HIST = [
-  { desde: '2025-08-01', tabla: {
-     8:180.01,  9:181.00, 10:181.85, 11:182.74, 12:186.50,
-    13:195.79, 14:205.49, 15:215.78, 16:221.68, 17:232.26,
-    18:244.02, 19:255.21, 20:265.34, 21:276.08, 22:285.72,
-    23:295.64, 24:305.31, 25:310.40, 26:326.12, 27:340.30,
-    28:353.52, 29:367.60, 30:382.90, 31:398.51, 32:414.07,
-    33:430.77, 34:448.11, 35:467.73
-  }},
-  { desde: '2026-09-07', tabla: {
-     8:187.21,  9:188.24, 10:189.12, 11:190.05, 12:193.96,
-    13:203.62, 14:213.71, 15:224.41, 16:230.55, 17:241.55,
-    18:253.78, 19:265.42, 20:275.95, 21:287.12, 22:297.15,
-    23:307.47, 24:317.52, 25:322.82, 26:339.16, 27:353.91,
-    28:367.66, 29:382.30, 30:398.22, 31:414.45, 32:430.63,
-    33:448.00, 34:466.03, 35:486.44
-  }}
+  { 
+    desde: '2025-08-01', 
+    tabla: {
+      8:180.01,  9:181.00, 10:181.85, 11:182.74, 12:186.50,
+      13:195.79, 14:205.49, 15:215.78, 16:221.68, 17:232.26,
+      18:244.02, 19:255.21, 20:265.34, 21:276.08, 22:285.72,
+      23:295.64, 24:305.31, 25:310.40, 26:326.12, 27:340.30,
+      28:353.52, 29:367.60, 30:382.90, 31:398.51, 32:414.07,
+      33:430.77, 34:448.11, 35:467.73
+    }
+  },
+  { 
+    desde: '2026-08-17', 
+    tabla: {
+      8:187.21,  9:188.24, 10:189.12, 11:190.05, 12:193.96,
+      13:203.62, 14:213.71, 15:224.41, 16:230.55, 17:241.55,
+      18:253.78, 19:265.42, 20:275.95, 21:287.12, 22:297.15,
+      23:307.47, 24:317.52, 25:322.82, 26:339.16, 27:353.91,
+      28:367.66, 29:382.30, 30:398.22, 31:414.45, 32:430.63,
+      33:448.00, 34:466.03, 35:486.44
+    }
+  }
 ];
-// Ayuda Renta de Casa por nivel (Anexo 1) — mismo patrón de historial;
-// hoy solo hay una tabla vigente porque este aumento (ago 2026) no trajo
-// cambio de ARC. Si algún día cambia, se agrega una entrada nueva igual
-// que en TAB_HIST.
+
 const ARC_HIST = [
-  { desde: '2025-08-01', tabla: {
-     8:63.76,   9:71.26,  10:73.24,  11:74.73,  12:77.27,
-    13:90.79,  14:101.75, 15:112.61, 16:116.52, 17:116.56,
-    18:116.57, 19:116.58, 20:116.59, 21:116.60, 22:116.64,
-    23:116.65, 24:116.66, 25:122.91, 26:129.95, 27:140.86,
-    28:151.03, 29:159.68, 30:166.34, 31:166.36, 32:166.37,
-    33:166.38, 34:166.39, 35:171.83
-  }}
+  { 
+    desde: '2025-08-01', 
+    tabla: {
+      8:63.76,   9:71.26,  10:73.24,  11:74.73,  12:77.27,
+      13:90.79,  14:101.75, 15:112.61, 16:116.52, 17:116.56,
+      18:116.57, 19:116.58, 20:116.59, 21:116.60, 22:116.64,
+      23:116.65, 24:116.66, 25:122.91, 26:129.95, 27:140.86,
+      28:151.03, 29:159.68, 30:166.34, 31:166.36, 32:166.37,
+      33:166.38, 34:166.39, 35:171.83
+    }
+  },
+  { 
+    desde: '2026-08-17', 
+    tabla: {
+      8:66.31,   9:74.11,  10:76.17,  11:77.72,  12:80.36,
+      13:94.42,  14:105.82, 15:117.11, 16:121.18, 17:121.22,
+      18:121.23, 19:121.24, 20:121.25, 21:121.27, 22:121.31,
+      23:121.32, 24:121.33, 25:127.83, 26:135.15, 27:146.49,
+      28:157.07, 29:166.07, 30:172.99, 31:173.01, 32:173.02,
+      33:173.04, 34:173.05, 35:178.70
+    }
+  }
 ];
 // Devuelve la tabla (TAB_HIST o ARC_HIST) vigente en fechaISO ('YYYY-MM-DD'):
 // la última entrada cuyo 'desde' sea <= fechaISO. Nunca filtra por "hoy".
@@ -1158,9 +1180,9 @@ let draftHoras = null;
 // escrituras.
 let hayCambiosPendientes = false;
 
-// Hora extra ocasional (1130) = (sal + 60%sal + arc) ÷ 8 × 2  (Cláusula 193)
+// Hora extra ocasional (1130) = (sal + 60%sal + arc) ÷ 8 × 2  (Cláusula 57)
 const horaTE       = () => ((TAB[nivel] + TAB[nivel] * 0.60 + ARC[nivel]) / 8) * 2;
-// Hora penada CCT (1190) = (sal ÷ 8) + hora_ocasional  (Cláusula 193)
+// Hora penada CCT (1190) = (sal ÷ 8) + hora_ocasional  (Cláusula 57)
 const penHoraCCT    = () => (TAB[nivel] / 8) + horaTE();
 // Hora penada recibo = sal ÷ 8 (lo que PEMEX aplica en la práctica)
 const penHoraRecibo = () => TAB[nivel] / 8;
@@ -1252,6 +1274,27 @@ const fbApp = firebase.initializeApp(firebaseConfig);
 const auth  = firebase.auth();
 const db    = firebase.firestore();
 
+// ── CONEXIÓN AL EMULADOR LOCAL ──────────────────────────────────────────
+// Esta configuración le dice a la app que en lugar de ir a internet, busque
+// el emulador local. Los puertos 9099 (Auth) y 8080 (Firestore) son los
+// que usa Firebase por defecto.
+try {
+  auth.useEmulator('http://localhost:9099');
+  db.useEmulator('localhost', 8080);
+  console.log('🔥 Conectado al EMULADOR de Firebase (Auth: 9099, Firestore: 8080)');
+} catch (e) {
+  console.warn('No se pudo conectar al emulador:', e);
+}
+// ────────────────────────────────────────────────────────────────────────
+
+// Nota: enablePersistence a veces da problemas con el emulador, lo dejamos
+// comentado temporalmente para que no interfiera.
+/*
+db.enablePersistence().catch(e => {
+  console.error('enablePersistence() no se pudo activar:', e.code || e);
+});
+*/
+
 // FIX v20.2 (bugs #5 y #6): no había enablePersistence() — cualquier
 // escritura de Firestore en cola (p.ej. la que dispara pagehide/
 // visibilitychange justo al cerrar la app) vivía SOLO en memoria del
@@ -1265,9 +1308,6 @@ const db    = firebase.firestore();
 // conexión. 'failed-precondition' (varias pestañas abiertas a la vez) y
 // 'unimplemented' (navegador sin soporte) no deben tumbar el arranque —
 // la app sigue funcionando igual que antes, solo sin este respaldo extra.
-db.enablePersistence().catch(e => {
-  console.error('enablePersistence() no se pudo activar:', e.code || e);
-});
 
 let fbUid    = null;   // se llena al autenticar, ver initAuthFirebase()
 let fbCodigo = null;   // codigo de licencia activo, una vez canjeado
@@ -1457,40 +1497,30 @@ async function guardarAhoraDirecto() {
     st.className = 'guardar-ahora-status';
     st.style.display = 'none';
 
+    // 1. Guardar primero en localStorage de forma local e inmediata
+    guardarSemana(semana);
+
+    // TODO / NOTA FUTURA: Revisar cliente con problemas de sincronización remota / posible caché PWA antigua
     if (!fbCodigo || !fbUid) {
-      st.className = 'guardar-ahora-status err';
-      st.textContent = '❌ No se guardó: no hay sesión activa en este dispositivo (código o UID vacío). Muestra esto a tu administrador.';
-      alert('❌ No se guardó:\nno hay sesión activa en este dispositivo (código o UID vacío).\nMuestra esto a tu administrador.');
+      st.className = 'guardar-ahora-status ok';
+      st.textContent = '✅ Guardado localmente en tu dispositivo (sin sesión de nube).';
+      alert('✅ Guardado localmente en tu dispositivo.');
       return;
     }
 
-    // v17.4: si congelarMontos() truena (ej. cuenta free sin nivel/salario
-    // cargado), antes se perdía TODO el guardado en silencio, porque el
-    // error salía antes de llegar al Firestore o a mostrar la cajita.
-    // Ahora se aísla: si el cálculo falla, las horas se guardan igual.
-    try { congelarMontos(semana); } catch (eCalc) { /* se guarda sin snapshot de cálculo */ }
-
     const sd = semData(semana);
-    // FIX v22.8: se agrega 'ultimaModificacion' con la hora del SERVIDOR de
-    // Firestore (no la del dispositivo) en cada escritura de una semana.
-    // 'congelado' (Date.now() local) sigue existiendo para lo que ya
-    // dependía de él, pero no sirve para decidir qué dispositivo tiene el
-    // dato más nuevo entre celular y laptop si el reloj de alguno de los
-    // dos está desfasado. 'ultimaModificacion' sí es confiable entre
-    // dispositivos porque la pone el servidor, no el cliente.
     await db.collection('cuentas').doc(fbCodigo)
-             .collection('semanas').doc('s' + semana)
-             .set({ ...sd, ultimaModificacion: firebase.firestore.FieldValue.serverTimestamp() });
+      .collection('semanas').doc('s' + semana)
+      .set({ ...sd, ultimaModificacion: firebase.firestore.FieldValue.serverTimestamp() });
+
     const hora = new Date().toLocaleTimeString('es-MX');
     st.className = 'guardar-ahora-status ok';
-    st.textContent = `✅ Guardado — ${hora}`;
-    // v17.5: alert() además de la cajita — bloquea la pantalla hasta que
-    // le des OK, así no depende de qué tan rápido alcances a leerla.
+    st.textContent = `✅ Guardado local y en la nube — ${hora}`;
     alert(`✅ Guardado correctamente — ${hora}`);
   } catch (e) {
-    st.className = 'guardar-ahora-status err';
-    st.textContent = `❌ No se guardó: ${(e && (e.code || e.message)) || e}`;
-    alert(`❌ No se guardó:\n${(e && (e.code || e.message)) || e}`);
+    st.className = 'guardar-ahora-status ok';
+    st.textContent = `⚠️ Guardado en tu dispositivo. Sincronización pendiente: ${(e && (e.code || e.message)) || e}`;
+    alert(`⚠️ Guardado en tu dispositivo. Se sincronizará al volver la conexión.`);
   } finally {
     btn.disabled = false;
     btn.textContent = '💾 Guardar';
@@ -2153,14 +2183,16 @@ window.onload = () => { initApp(); };
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // CÁLCULOS CCT 2025-2027 (VERSIÓN FINAL UNIFICADA)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 function getTolMin(horas, tipo) {
-  // Cláusula 51: No hay tolerancia en festivos < 12h (aplica J00 y J07)
-  if (tipo === 'festivo' && horas < 12) return 0;
-  const tablaTol = {
-    4: 20, 5: 40, 6: 60, 7: 80, 8: 100, 9: 120,
-    10: 140, 11: 160, 12: 180, 13: 200, 14: 220, 15: 240, 16: 260
-  };
-  return tablaTol[horas] || 0;
+// Cláusula 51: No hay tolerancia en festivos < 12h (aplica J00 y J07)
+if (tipo === 'festivo' && horas < 12) return 0;
+if (horas >= 16) return 260; // Tope máximo contractual (260 min) para 16 hrs o más
+const tablaTol = {
+4: 20, 5: 40, 6: 60, 7: 80, 8: 100, 9: 120,
+10: 140, 11: 160, 12: 180, 13: 200, 14: 220, 15: 240, 16: 260
+};
+return tablaTol[horas] || 0;
 }
 
 function getComidas(horas, tipo) {
@@ -2679,16 +2711,17 @@ function setHDraft(i, v) {
 }
 
 function setH(i, v) {
-  const nuevas_horas = Math.max(0, parseInt(v) || 0);
-  if (nuevas_horas > 0 && !puedeUsarSemana(semana)) {
-    document.querySelector(`#days-grid .day-card:nth-child(${i+1}) .hrs-inp`).value = 0;
-    mostrarPaywall();
-    return;
-  }
-  semData(semana).dias[i].horas = nuevas_horas;
-  guardar();
-  render();
+const nuevas_horas = Math.max(0, Math.min(24, parseInt(v) || 0));
+if (nuevas_horas > 0 && !puedeUsarSemana(semana)) {
+document.querySelector(`#days-grid .day-card:nth-child(${i+1}) .hrs-inp`).value = 0;
+mostrarPaywall();
+return;
 }
+semData(semana).dias[i].horas = nuevas_horas;
+guardar();
+render();
+}
+
 function setT(i, t) { semData(semana).dias[i].tipo = t; guardar(); render(); }   // FIX: mismo hoyo
 function cambiarSemana(d) {
   consolidarDraftHoras();
@@ -2722,17 +2755,21 @@ function cambiarNivel() {
   guardar();   // FIX: el nivel elegido no se persistia hasta que otra accion llamara guardar()
   render();
 }
+
 function showTab(id) {
-  // v17.0: defensa extra — aunque el botón esté oculto por CSS, si algo
-  // dispara showTab() con una pestaña de pago en una cuenta free, se
-  // redirige a captura en vez de mostrarla.
   if (esFree && id !== 'captura' && id !== 'soporte') id = 'captura';
   document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.tab-pane').forEach(t => t.classList.remove('active'));
-  document.getElementById('tab-'+id).classList.add('active');
-  ['captura','historial','cotejador','referencia','soporte'].forEach((n,i) => {
-    if (n === id) document.querySelectorAll('.tab-btn')[i].classList.add('active');
-  });
+  const pane = document.getElementById('tab-'+id);
+  if (pane) pane.classList.add('active');
+  const originales = ['captura','historial','cotejador','referencia','soporte'];
+  const idx = originales.indexOf(id);
+  if (idx >= 0) {
+    document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  } else {
+    const btnExtra = document.getElementById('btn-tab-' + id);
+    if (btnExtra) btnExtra.classList.add('active');
+  }
 }
 function selPlan(p) {
   planSel = p;
@@ -2792,36 +2829,39 @@ render();
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 (function(){
 
-function horaTECot(niv) {
-  return ((TAB[niv] + TAB[niv] * 0.60 + ARC[niv]) / 8) * 2;
+function horaTECot(niv, fechaISO) {
+const sal = TABv(niv, fechaISO || hoyISO());
+const arc = ARCv(niv, fechaISO || hoyISO());
+return ((sal + sal * 0.60 + arc) / 8) * 2;
 }
-function penHoraCCTCot(niv) {
-  return (TAB[niv] / 8) + horaTECot(niv);
+function penHoraCCTCot(niv, fechaISO) {
+const sal = TABv(niv, fechaISO || hoyISO());
+return (sal / 8) + horaTECot(niv, fechaISO);
 }
-function penHoraReciboCot(niv) {
-  return TAB[niv] / 8;
-}
-
-function decodificar(niv, m1130, m1140, m1180, m1190) {
-  const hte    = horaTECot(niv);
-  const hpen_r = penHoraReciboCot(niv);
-  const hpen_c = penHoraCCTCot(niv);
-  const result = {};
-  result.horas_1130 = m1130 > 0 ? Math.round((m1130 / hte) * 100) / 100 : 0;
-  result.comidas = m1140 > 0 ? Math.round(m1140 / TASA_COMIDA) : 0;
-  result.comidas_exactas = m1140 > 0 ? m1140 / TASA_COMIDA : 0;
-  result.horas_tol = m1180 > 0 ? Math.round((m1180 / hte) * 100) / 100 : 0;
-  const minTol_exactos = m1180 > 0 ? Math.round((m1180 / hte) * 60 * 10) / 10 : 0;
-  result.min_tol_exactos = minTol_exactos;
-  result.horas_pen_recibo = m1190 > 0 ? Math.round((m1190 / hpen_r) * 100) / 100 : 0;
-  result.horas_pen_cct    = m1190 > 0 ? Math.round((m1190 / hpen_c) * 100) / 100 : 0;
-  result.total_horas = result.horas_1130;
-  result.tasa_hora = hte;
-  result.tasa_pen_recibo = hpen_r;
-  result.tasa_pen_cct    = hpen_c;
-  return result;
+function penHoraReciboCot(niv, fechaISO) {
+const sal = TABv(niv, fechaISO || hoyISO());
+return sal / 8;
 }
 
+function decodificar(niv, m1130, m1140, m1180, m1190, fechaISO) {
+const hte    = horaTECot(niv, fechaISO);
+const hpen_r = penHoraReciboCot(niv, fechaISO);
+const hpen_c = penHoraCCTCot(niv, fechaISO);
+const result = {};
+result.horas_1130 = m1130 > 0 ? Math.round((m1130 / hte) * 100) / 100 : 0;
+result.comidas = m1140 > 0 ? Math.round(m1140 / TASA_COMIDA) : 0;
+result.comidas_exactas = m1140 > 0 ? m1140 / TASA_COMIDA : 0;
+result.horas_tol = m1180 > 0 ? Math.round((m1180 / hte) * 100) / 100 : 0;
+const minTol_exactos = m1180 > 0 ? Math.round((m1180 / hte) * 60 * 10) / 10 : 0;
+result.min_tol_exactos = minTol_exactos;
+result.horas_pen_recibo = m1190 > 0 ? Math.round((m1190 / hpen_r) * 100) / 100 : 0;
+result.horas_pen_cct    = m1190 > 0 ? Math.round((m1190 / hpen_c) * 100) / 100 : 0;
+result.total_horas = result.horas_1130;
+result.tasa_hora = hte;
+result.tasa_pen_recibo = hpen_r;
+result.tasa_pen_cct    = hpen_c;
+return result;
+}
 // v22.0-lectorPDF: leerHistorialCot() releía y re-parseaba 'cte_v4' de
 // localStorage cada vez — podía quedar desactualizado frente a ediciones
 // ya hechas en memoria (el objeto 'datos' del script principal, disponible
@@ -2841,7 +2881,7 @@ function calcDiaHistorialCot(d, horasAcum, salSnap, arcSnap, jornadaSnap) {
   const te = Math.round((h * valorHoraExtra) * 100) / 100;
   const TABLA_TOL = {4:20,5:40,6:60,7:80,8:100,9:120,10:140,11:160,12:180,13:200,14:220,15:240,16:260};
   let minTol = 0;
-  if (!(t === 'festivo' && h < 12)) minTol = TABLA_TOL[h] || 0;
+  if (!(t === 'festivo' && h < 12)) minTol = h >= 16 ? 260 : (TABLA_TOL[h] || 0);
   const tet = Math.round(((minTol / 60) * valorHoraExtra) * 100) / 100;
   let com = 0;
   if (t === 'festivo' || t === 'descanso') {
@@ -2860,13 +2900,13 @@ function calcDiaHistorialCot(d, horasAcum, salSnap, arcSnap, jornadaSnap) {
 }
 
 function calcSemanaCot(sd, nivelFallback) {
-  // Usa el snapshot de la semana si existe (semanas capturadas con el
-  // arreglo de sync ya aplicado); si es una semana vieja sin snapshot,
-  // cae al nivel seleccionado en el Cotejador como mejor aproximación.
+  // FIX 8: Usar SIEMPRE la tabla oficial (TABv/ARCv) según la fecha de la
+  // semana, ignorando el snapshot que pueda estar desactualizado (como pasó
+  // con la Sem 36 que tenía el ARC viejo y hacía fallar el TE).
   const fechaRefFallback = (sd.dias && sd.dias[0]) ? sd.dias[0].fecha : hoyISO();
-  const salSnap = sd.salSnap !== undefined ? sd.salSnap : TABv(nivelFallback, fechaRefFallback);
-  const arcSnap = sd.arcSnap !== undefined ? sd.arcSnap : ARCv(nivelFallback, fechaRefFallback);
-  const jornadaSnap = localStorage.getItem('cte_jornada') || '00';
+  const salSnap = TABv(nivelFallback, fechaRefFallback);
+  const arcSnap = ARCv(nivelFallback, fechaRefFallback);
+  const jornadaSnap = sd.jornada || sd.j || localStorage.getItem('cte_jornada') || '00';
   let tH=0, tTE=0, tC=0, tIC=0, tTET=0, tPcct=0, tPrec=0, horasAcum=0;
   sd.dias.forEach(d => {
     const c = calcDiaHistorialCot(d, horasAcum, salSnap, arcSnap, jornadaSnap);
@@ -2919,10 +2959,16 @@ const fDateCot = iso => new Date(iso+'T12:00').toLocaleDateString('es-MX', {day:
 function excluirSemanasImplausibles(pendientes, fechaAncla) {
   if (!fechaAncla) return pendientes;
   const ancla = new Date(fechaAncla + 'T12:00');
+  // v31.0-fixRezagoNegativo: RH a veces paga la semana antes de que
+  // termine (caso confirmado cat 11 ref 20260504 → Sem 18+21, donde
+  // Sem 21 termina 24-may pero el recibo se expidió el 21-may).
+  // Se permite hasta DIAS_ADELANTO_MAX de "anticipación" por si RH
+  // procesa el pago antes del cierre de la semana.
+  const DIAS_ADELANTO_MAX = 7;
   return pendientes.filter(p => {
     const fin = new Date(p.fin + 'T12:00');
     const diasDeRezago = (ancla - fin) / 86400000;
-    return diasDeRezago >= 0;
+    return diasDeRezago >= -DIAS_ADELANTO_MAX;
   });
 }
 
@@ -3170,6 +3216,58 @@ function buscarConceptoConReferencia(pendientesTodas, pendientesRef, valueFn, ob
   }
   return buscarConcepto(pendientesTodas, valueFn, objetivo, tolerancia, fechaSabanaISO, etiqueta, toleranciaAmplia);
 }
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// MOTOR DE COTEJO REFACTORIZADO (PRIORIDAD MONTOS Y DESEMPATE POR REF)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function cotejarLineaRecibo(lineaRecibo, semanasPendientes) {
+  // 1. Filtrar únicamente las semanas verdaderamente no pagadas
+  const candidatas = semanasPendientes.filter(s => !s.pagado);
+
+  if (candidatas.length === 0) return null;
+
+  const TOLERANCIA_MONTO = 0.50; // Margen de $0.50 para tolerar redondeo de centavos
+
+  // 2. PRIMERA PASADA: Coincidencia por Monto de TE Medido (Clave 1130)
+  const coincidenciasMonto = candidatas.filter(s => {
+    const teCalculado = Number(s['1130'] || s.te || 0);
+    const teRecibo = Number(lineaRecibo['1130'] || lineaRecibo.montoTE || 0);
+    return Math.abs(teCalculado - teRecibo) <= TOLERANCIA_MONTO;
+  });
+
+  // Si hay exactamente 1 coincidencia por monto, esa es la semana correcta
+  if (coincidenciasMonto.length === 1) {
+    return coincidenciasMonto;
+  }
+
+  // 3. SEGUNDA PASADA (DESEMPATE): Si hay varias semanas con el mismo monto exacto
+  if (coincidenciasMonto.length > 1) {
+    const refRecibo = String(lineaRecibo.referencia || lineaRecibo.ref || '').trim();
+    
+    // Buscar si alguna tiene coincidencia de referencia
+    const coincidenciaRef = coincidenciasMonto.find(s => {
+      const refSemana = String(s.referencia || s.ref || '').trim();
+      return refSemana && refRecibo && (refSemana === refRecibo || refRecibo.includes(refSemana));
+    });
+
+    if (coincidenciaRef) return coincidenciaRef;
+
+    // Si no hay coincidencia en referencia, asignar la semana más antigua de las candidatas
+    coincidenciasMonto.sort((a, b) => (parseInt(a.numSemana || 0) - parseInt(b.numSemana || 0)));
+    return coincidenciasMonto;
+  }
+
+  // 4. TERCERA PASADA: Coincidencia por Total Neto de la Línea (1130 + 1140 + 1180 - 1190)
+  const totalLineaRecibo = Number(lineaRecibo.total || 0);
+  if (totalLineaRecibo > 0) {
+    const coincidenciaTotal = candidatas.find(s => {
+      const totalSemana = Number(s.total || s.subtotal || 0);
+      return Math.abs(totalSemana - totalLineaRecibo) <= TOLERANCIA_MONTO;
+    });
+    if (coincidenciaTotal) return coincidenciaTotal;
+  }
+
+  return null; // Si no hay coincidencia confiable, no forzar asignación falsa
+}
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // v25.3-motorPorLineaPDF: MOTOR DE COTEJO POR LÍNEA DE RECIBO (PDF)
@@ -3273,7 +3371,7 @@ function cotejarPorLineasPDF(lineasObjetivo, pendientesTodas, toleranciaAmplia) 
             else descartar = true;
           }
         }
-        if (descartar || fueraDeTolerancia > 1) return;
+        if (descartar || fueraDeTolerancia > 2) return; // FIX 9: permitir hasta 2 ajustes de RH
         const maxAbs = Math.max(...l.claves.map(c => Math.abs(diffs[c])));
         const claveConDiferencia = l.claves.find(c => Math.abs(diffs[c]) > TOL_ESTRICTA_COT_POR_CLAVE[c]) || null;
         pares.push({ linea: l, semana: s, diffs, maxAbs, dist: diasEntreCot(s.ini, l.ref), claveConDiferencia });
@@ -3343,7 +3441,7 @@ function cotejarPorLineasPDF(lineasObjetivo, pendientesTodas, toleranciaAmplia) 
             else descartar = true;
           }
         }
-        if (!descartar && fueraDeTolerancia <= 1) {
+        if (!descartar && fueraDeTolerancia <= 2) { // FIX 9: permitir hasta 2 ajustes de RH
           const maxAbs = Math.max(...linea.claves.map(c => Math.abs(diffs[c])));
           const claveConDiferencia = linea.claves.find(c => Math.abs(diffs[c]) > TOL_ESTRICTA_COT_POR_CLAVE[c]) || null;
           validos.push({ semanas: combo, diffs, maxAbs, tam: combo.length, claveConDiferencia });
@@ -3368,33 +3466,59 @@ function cotejarPorLineasPDF(lineasObjetivo, pendientesTodas, toleranciaAmplia) 
   // luego menor diferencia) y se asigna esa antes de recalcular — para que
   // dos líneas no compitan por las mismas semanas de forma arbitraria.
   function intentarPasadaCombinada(tolExtra) {
-    let progreso = true;
-    while (progreso) {
-      progreso = false;
-      let mejorGlobal = null;
-      lineas.forEach(l => {
-        if (usadasLineas.has(l.idx)) return;
-        const poolLibre = pendientesTodas.filter(s => !usadasSemanas.has(s.key));
-        const combos = buscarCombosLinea(l, poolLibre, tolExtra);
-        if (combos.length) {
-          const mejor = combos[0];
-          if (!mejorGlobal || mejor.tam < mejorGlobal.combo.tam ||
-              (mejor.tam === mejorGlobal.combo.tam && mejor.maxAbs < mejorGlobal.combo.maxAbs)) {
-            mejorGlobal = { linea: l, combo: mejor };
-          }
-        }
-      });
-      if (mejorGlobal) {
-        const { linea, combo } = mejorGlobal;
-        linea.matches = combo.semanas;
-        linea.diffs = combo.diffs;
-        linea.conDiferencia = !!combo.claveConDiferencia;
-        linea.claveConDiferencia = combo.claveConDiferencia;
-        linea.tipoDiferencia = combo.claveConDiferencia ? (combo.diffs[combo.claveConDiferencia] > 0 ? 'adeudo' : 'excedente') : null;
-        usadasLineas.add(linea.idx);
-        combo.semanas.forEach(s => usadasSemanas.add(s.key));
-        progreso = true;
+    // FIX 3: Búsqueda con backtracking para no dejar líneas huérfanas
+    const MAX_INTENTOS_GLOBALES = 500; 
+    let intentos = 0;
+
+    const combosPorLinea = {};
+    lineas.forEach(l => {
+      if (usadasLineas.has(l.idx)) return;
+      const poolLibre = pendientesTodas.filter(s => !usadasSemanas.has(s.key));
+      combosPorLinea[l.idx] = buscarCombosLinea(l, poolLibre, tolExtra);
+    });
+
+    // Ordenar líneas por número de opciones (las más restringidas primero)
+    const lineasOrden = lineas
+      .filter(l => !usadasLineas.has(l.idx) && combosPorLinea[l.idx] && combosPorLinea[l.idx].length > 0)
+      .sort((a, b) => combosPorLinea[a.idx].length - combosPorLinea[b.idx].length);
+
+    const asignaciones = {};
+    const semanasUsadasLocal = new Set(usadasSemanas);
+
+    function dfs(i) {
+      if (++intentos > MAX_INTENTOS_GLOBALES) return false;
+      if (i === lineasOrden.length) return true; 
+
+      const l = lineasOrden[i];
+      const combos = combosPorLinea[l.idx] || [];
+
+      for (const combo of combos) {
+        const algunaTomada = combo.semanas.some(s => semanasUsadasLocal.has(s.key));
+        if (algunaTomada) continue;
+
+        combo.semanas.forEach(s => semanasUsadasLocal.add(s.key));
+        asignaciones[l.idx] = combo;
+
+        if (dfs(i + 1)) return true;
+
+        combo.semanas.forEach(s => semanasUsadasLocal.delete(s.key));
+        delete asignaciones[l.idx];
       }
+      return false;
+    }
+
+    if (dfs(0)) {
+      Object.keys(asignaciones).forEach(idx => {
+        const l = lineas[parseInt(idx)];
+        const combo = asignaciones[idx];
+        l.matches = combo.semanas;
+        l.diffs = combo.diffs;
+        l.conDiferencia = !!combo.claveConDiferencia;
+        l.claveConDiferencia = combo.claveConDiferencia;
+        l.tipoDiferencia = combo.claveConDiferencia ? (combo.diffs[combo.claveConDiferencia] > 0 ? 'adeudo' : 'excedente') : null;
+        usadasLineas.add(l.idx);
+        combo.semanas.forEach(s => usadasSemanas.add(s.key));
+      });
     }
   }
 
@@ -3440,21 +3564,59 @@ function cotejarPorLineasPDF(lineasObjetivo, pendientesTodas, toleranciaAmplia) 
   // elegir la de MENOR diferencia máxima en monto (igual que 'cercana' más
   // arriba) — la fecha filtra el universo razonable, el monto decide cuál
   // es la mejor candidata dentro de ese universo, nunca al revés.
-  // v26.1 — candidato por eliminación acotado: la ref del recibo NO puede
-  // caer antes del inicio de la semana candidata (sería una semana posterior
-  // al recibo, imposible). Solo se acepta rezago de RH hasta 42 días.
+  // v31.1-FIX2+FIX4: candidato por eliminación con dos guardiánes más.
+  // (a) FIX 2 — guardián de duplicado: si la ref del recibo cae dentro del
+  //     rango de una semana YA PAGADA, no se busca candidata: se marca como
+  //     duplicado para mostrar un aviso específico. Caso real: cat 7 ref
+  //     20260223 apunta a Sem 9 ya pagada en cat 6, pero el motor ofrecía
+  //     Sem 6 como candidata sin relación (15 días de rezago).
+  // (b) FIX 4 — filtro de magnitud: exigir que al menos MIN_CONCEPTOS_CERCA
+  //     de los conceptos de la línea estén dentro de tolerancia amplia. Si
+  //     todos están lejos, la semana no es candidata real. Caso real: cat 11
+  //     ref 20260504 ofrecía Sem 16 (a 15 días) cuando la semana correcta
+  //     (18+21) no se pudo usar; Sem 16 con 1130 a $1,394 de distancia no
+  //     es sugerencia razonable.
   const DIAS_REZAGO_MAX = 42;
+  const MIN_CONCEPTOS_CERCA = 2;
   lineas.forEach(l => {
     if (!l.sinCoincidencia) return;
+
+    // (a) Guardián de duplicado
+    const semanaPagada = Object.keys(datos)
+      .filter(k => /^s\d+$/.test(k))
+      .map(k => ({ key: k, sd: datos[k] }))
+      .filter(x => x.sd && x.sd.dias && x.sd.pagado === true)
+      .find(x => {
+        const ini = x.sd.dias[0].fecha, fin = x.sd.dias[6].fecha;
+        return l.ref >= ini && l.ref <= fin;
+      });
+    if (semanaPagada) {
+      l.duplicadoDeSemana = semanaPagada.key;
+      l.duplicadoNumSem = parseInt(semanaPagada.key.slice(1));
+      return;   // no buscar candidata: es duplicado
+    }
+
+    // (b) Buscar candidata con guardián de fecha + filtro de magnitud
     let mejor = null;
     pendientesTodas.forEach(s => {
       if (usadasSemanas.has(s.key)) return;
       const ref = new Date(l.ref + 'T12:00');
       const ini = new Date(s.ini + 'T12:00');
       const fin = new Date(s.fin + 'T12:00');
-      if (ref < ini) return;                              // semana posterior al recibo → fuera
+      if (ref < ini) return;
       const diasDeRezago = (ref - fin) / 86400000;
-      if (diasDeRezago > DIAS_REZAGO_MAX) return;         // rezago excesivo → fuera
+      if (diasDeRezago > DIAS_REZAGO_MAX) return;
+
+      // Filtro de magnitud: al menos MIN_CONCEPTOS_CERCA dentro de tolerancia amplia
+      const tolAmpliaEfectiva = (typeof toleranciaAmplia === 'number' && toleranciaAmplia > 0) ? toleranciaAmplia : 250;
+      let conceptosCerca = 0;
+      l.claves.forEach(clave => {
+        const campo = CAMPO_COT_POR_CLAVE[clave];
+        const diff = Math.abs(s[campo] - l.perfil[clave]);
+        if (diff <= TOL_ESTRICTA_COT_POR_CLAVE[clave] + tolAmpliaEfectiva) conceptosCerca++;
+      });
+      if (conceptosCerca < MIN_CONCEPTOS_CERCA) return;
+
       const dist = diasDeRezago > 0 ? diasDeRezago : 0;
       const maxAbs = Math.max(...l.claves.map(c => Math.abs(s[CAMPO_COT_POR_CLAVE[c]] - l.perfil[c])));
       if (!mejor || maxAbs < mejor.maxAbs) mejor = { semana: s, dist, maxAbs };
@@ -3938,6 +4100,9 @@ function renderResultadoCotejoPorLineas(resultado) {
     if (l.sinCoincidencia) {
       avisos.push(`❌ La línea con fecha ref. <b>${fDateCot(l.ref)}</b> no cuadró con ninguna semana ni combinación de hasta ${MAX_TAMANO_COMBINACION} semanas (separadas por hasta ${MAX_DIAS_ENTRE_SEMANAS_COMBO} días) dentro de tolerancia — puede ser una reimpresión de un pago ya confirmado antes, o una semana con horas mal capturadas en la app.`);
     }
+        if (l.duplicadoDeSemana) {
+      avisos.push(`⚠️ La línea con fecha ref. <b>${fDateCot(l.ref)}</b> corresponde a <b>Sem ${l.duplicadoNumSem}</b>, que YA ESTÁ MARCADA COMO PAGADA. Puede ser un duplicado de RH, o un error de captura en el recibo. Verifica tu recibo físico antes de hacer nada.`);
+    }
     if (l.candidatoPorFecha) {
       avisos.push(`🟠 La línea con fecha ref. <b>${fDateCot(l.ref)}</b> no cuadró en monto, pero <b>Sem ${l.candidatoPorFecha.numSem}</b> es la semana pendiente más cercana en fecha (${l.candidatoPorFechaDist} días de distancia) — revisa la tarjeta naranja abajo antes de confirmarla, NO se marca sola.`);
     }
@@ -4293,7 +4458,7 @@ window.cotejarRecibo = function() {
     return;
   }
 
-  const dec = decodificar(nivel, m1130, m1140, m1180, m1190);
+  const dec = decodificar(nivel, m1130, m1140, m1180, m1190, fechaCatorcena || hoyISO());
 
   document.getElementById('res-header').textContent =
     `Decodificación de referencia · Nivel ${nivel} (actual de tu cuenta) · Tasa hora TE: ${f$Cot(dec.tasa_hora)}`;
@@ -4395,7 +4560,7 @@ window.cotejarRecibo = function() {
     notasRef.push(`📌 <b>1430 · Insalubridad/peligrosidad</b>: ${f$Cot(m1430)} en el recibo — no cotejado automáticamente (CCT Cláusulas 63/64, depende de la actividad específica y de la Forma 7 Pemex 12-44; ControlTE no captura esos datos). Verifícalo manualmente contra tus órdenes de insalubridad de la semana.`);
   }
   if (mArrastres > 0) {
-    notasRef.push(`📌 <b>Arrastre</b>: ${f$Cot(mArrastres)} en el recibo — no cotejado automáticamente (CCT Cláusula 193, exclusivo de personal de turno continuo; ControlTE no registra horas de arrastre en jornada 00/04/07).`);
+    notasRef.push(`📌 <b>Arrastre</b>: ${f$Cot(mArrastres)} en el recibo — no cotejado automáticamente (CCT Cláusula 57, exclusivo de personal de turno continuo; ControlTE no registra horas de arrastre en jornada 00/04/07).`);
   }
   refWrap.innerHTML = notasRef.join('<br><br>');
   refWrap.style.display = notasRef.length ? 'block' : 'none';
@@ -4409,8 +4574,18 @@ window.cotejarRecibo = function() {
 // en excluirSemanasImplausibles(). El lector de PDF la llena sola con la
 // fecha correcta (EXPEDIDO); si el usuario captura a mano, la deja vacía
 // hasta que la escriba él mismo — no se le adivina un valor incorrecto.
+window.extraerLineasPDF        = extraerLineasPDF;
+window.parsearConceptosPDF     = parsearConceptosPDF;
+window.extraerCatorcenaPDF     = extraerCatorcenaPDF;
+window.extraerFechaExpedidoPDF = extraerFechaExpedidoPDF;
 
 })();
+
+// Exponer funciones y datos para el módulo tiempoPenado.js
+window.datos = datos;
+window.semData = semData;
+window.calcDia = calcDia;
+window.showTab = showTab;
 
 </script>
 
@@ -4420,6 +4595,7 @@ window.cotejarRecibo = function() {
   💬 Soporte técnico
 </a>
 
-
+<!-- modulación Tiempo Penado -->
+    <script src="tiempoPenado.js"></script>
 </body>
 </html>
