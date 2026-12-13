@@ -3,6 +3,7 @@
 
 # 2. Excepción: Permitir únicamente el archivo index.html
 !index.html
+!tiempoPenado.js
 
 # 3. Excepción: Permitir el archivo .gitignore
 !.gitignore

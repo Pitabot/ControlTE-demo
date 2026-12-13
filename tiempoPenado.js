@@ -13,7 +13,118 @@
     'use strict';
 
     const fmtMoney = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    
+
+    // ─── Tasa por hora y horas enteras ───────────────────────────────
+    // Misma formula que calcDia en la app:
+    //   horaTE    = ((salario + 0.60*salario + ARC) / 8) * 2
+    //   tasaPenada = (salario / 8) + horaTE
+    function tasasDe(salario, arc) {
+        const horaTE = ((salario + salario * 0.60 + arc) / 8) * 2;
+        return { horaTE: horaTE, tasa: (salario / 8) + horaTE };
+    }
+
+    // Busca en el tabulador historico (TABv/ARCv de ControlTE) el nivel cuya
+    // tasa convierta el monto de 1130 en un numero ENTERO de horas.
+    // Devuelve null si ningun nivel cuadra (el recibo mezcla dos niveles).
+    function nivelQueCuadra(monto1130, fechaISO) {
+        if (!(monto1130 > 0)) return null;
+        if (typeof TABv !== 'function' || typeof ARCv !== 'function') return null;
+        let mejor = null;
+        for (let n = 8; n <= 35; n++) {
+            const salario = TABv(n, fechaISO);
+            const arc = ARCv(n, fechaISO);
+            if (!(salario > 0)) continue;
+            const t = tasasDe(salario, arc);
+            if (!(t.horaTE > 0)) continue;
+            const horas = monto1130 / t.horaTE;
+            if (horas < 1) continue;
+            const enteras = Math.round(horas);
+            // Doble prueba: horas casi enteras Y el importe reconstruido
+            // (horas x tasa) tiene que cuadrar al centavo con el del recibo.
+            const errorHoras = Math.abs(horas - enteras);
+            const errorImporte = Math.abs(enteras * t.horaTE - monto1130);
+            if (errorHoras > 0.005 || errorImporte > 0.05) continue;
+            if (!mejor || errorImporte < mejor.errorImporte - 1e-9) {
+                mejor = { nivel: n, salario: salario, arc: arc, horaTE: t.horaTE, tasa: t.tasa,
+                          error: errorHoras, errorImporte: errorImporte };
+            }
+        }
+        return mejor;
+    }
+
+    // Decide con que tasa se convierte el monto 1130 en horas:
+    //   1) el salario impreso en el recibo, si da horas enteras;
+    //   2) el nivel del tabulador que de horas enteras;
+    //   3) el salario del recibo tal cual (se usa, pero se marca).
+    // Las horas que devuelve son SIEMPRE enteras.
+    function resolverTasa(monto1130, fechaISO, salarioRecibo, arcRecibo) {
+        // Horas SIEMPRE enteras: el recibo paga horas completas, nunca fracciones.
+        const horasEnteras = (monto, horaTE) => (horaTE > 0) ? Math.round(monto / horaTE) : 0;
+
+        const delRecibo = (salarioRecibo > 0) ? Object.assign({
+            nivel: null, salario: salarioRecibo, arc: arcRecibo || 0, origen: 'recibo'
+        }, tasasDe(salarioRecibo, arcRecibo || 0)) : null;
+
+        if (delRecibo && delRecibo.horaTE > 0) {
+            const exacto = monto1130 / delRecibo.horaTE;
+            const horas = horasEnteras(monto1130, delRecibo.horaTE);
+            if (Math.abs(exacto - horas) <= 0.005) {
+                return Object.assign({}, delRecibo, { horas: horas, exacta: true });
+            }
+        }
+
+        const delTab = nivelQueCuadra(monto1130, fechaISO);
+        if (delTab) {
+            return Object.assign({}, delTab, {
+                origen: 'tabulador',
+                horas: horasEnteras(monto1130, delTab.horaTE),
+                exacta: true
+            });
+        }
+
+        if (delRecibo && delRecibo.horaTE > 0) {
+            return Object.assign({}, delRecibo, {
+                horas: horasEnteras(monto1130, delRecibo.horaTE),
+                exacta: false
+            });
+        }
+
+        const nivelActual = parseInt(localStorage.getItem('cte_nivel') || '21', 10);
+        const salario = (typeof TABv === 'function') ? TABv(nivelActual, fechaISO) : 0;
+        const arc = (typeof ARCv === 'function') ? ARCv(nivelActual, fechaISO) : 0;
+        if (!(salario > 0)) return { horas: 0, tasa: 0, exacta: false, origen: 'sin-tasa' };
+        const t = tasasDe(salario, arc);
+        return Object.assign({ nivel: nivelActual, salario: salario, arc: arc, origen: 'nivel-actual' }, t, {
+            horas: horasEnteras(monto1130, t.horaTE),
+            exacta: false
+        });
+    }
+
+    // Numero de recibo: varios formatos; si no aparece, cadena vacia.
+    // Antes se usaba el nombre del archivo PDF, que NO es el numero de recibo.
+       // Numero de recibo. En el recibo real de PEMEX el encabezado va en
+    // columnas y se parte en dos lineas ("... SEXO REGIMEN NUMERO DE" /
+    // "... CONTRACTUAL RECIBO"), y el valor cae al final de la linea
+    // siguiente, en la fila ASCENSO. Por eso el numero se ancla al FIN DE
+    // LINEA: sin ancla, el primer grupo de 5-8 digitos es el de la RFC
+    // (PIVE840816G1A) y devolveria 840816, que no es el numero de recibo.
+    function extraerNumeroRecibo(texto) {
+        const patrones = [
+            // Encabezado partido en dos lineas; valor al final de su linea.
+            /(?:N[UÚ]MERO|NUM\.?|NO\.?)\s+DE[\s\S]{0,200}?RECIBO[\s\S]{0,200}?(\d{5,8})\s*$/im,
+            // Etiqueta y numero en la misma linea.
+            /(?:N[UÚ]MERO|NUM\.?|NO\.?)\s+(?:DE\s+)?RECIBO\s*:?\s*(\d{5,8})/i,
+            // Formato "RECIBO NO. 123456".
+            /RECIBO\s+(?:NO\.?|N[UÚ]M\.?|N[UÚ]MERO)\s*:?\s*(\d{5,8})/i,
+            // Respaldo: la fila ASCENSO trae salario, ARC y, al final, el recibo.
+            /^ASCENSO\b[^\n]{0,160}?(\d{5,8})\s*$/im
+        ];
+        for (const re of patrones) {
+            const m = texto.match(re);
+            if (m) return m[1];
+        }
+        return '';
+    }
 // 1. Función principal de cálculo histórico
     function auditarTiempoPenado(datos, fechaCorte) {
         const FECHA_CORTE_DEFAULT = '2025-06-01';
@@ -145,17 +256,19 @@ async function procesarPDFsAuditoria(input) {
                 });
             });
 
+            const refISO = (ref) => ref.length === 8
+                ? `${ref.slice(0,4)}-${ref.slice(4,6)}-${ref.slice(6,8)}`
+                : (fechaISO || '');
+
             Object.keys(porRef).sort().forEach(ref => {
                 const datosRef = porRef[ref];
                 const m1130 = datosRef['1130'] || 0;
                 const m1190 = datosRef['1190'] || 0;
 
-                const horas  = horaExtra > 0 ? Math.round((m1130 / horaExtra) * 100) / 100 : 0;
-                // Línea corregida (estimación conservadora por semana)
-                 // Si la referencia es > 14 días, asume 2 semanas y divide el cálculo.
-                 // Si es solo 1 semana, hace el cálculo normal.
-                 const numSemanas = 1; // Si sabemos que es 1 semana, es 1. Si agrupa más, aquí se ajustaría.
-                 const penCCT = Math.round(Math.max(0, horas - 12) * tasa * 100) / 100; 
+                // La tasa ya no se asume: se resuelve con el monto del recibo.
+                const r = resolverTasa(m1130, refISO(ref), salario, arc);
+                const horas = r.horas;
+                const penCCT = Math.round(Math.max(0, horas - 12) * (r.tasa || 0) * 100) / 100;
 
                 window.agregarFilaRecibo({
                     cat:       catorcena ? String(catorcena).padStart(2, '0') : '',
@@ -164,7 +277,10 @@ async function procesarPDFsAuditoria(input) {
                     fecha:     fechaISO,
                     horas:     horas,
                     pagado:    m1190,
-                    calculado: penCCT
+                    calculado: penCCT,
+                    exacta:    r.exacta,
+                    nivel:     r.nivel,
+                    archivo:   archivo.name
                 });
             });
         } catch (err) {
@@ -228,7 +344,7 @@ async function procesarPDFsAuditoria(input) {
                                                 <thead>
                                                     <tr style="background:#f4f1ea; text-align:left;">
                                                         <th style="padding:10px; width:70px; color:#000000; font-weight:bold;">Cat.</th>
-                                                        <th style="padding:10px; color:#000000; font-weight:bold;">No. Recibo (Prueba)</th>
+                                                        <th style="padding:10px; color:#000000; font-weight:bold;">No. Recibo</th>
                                                         <th style="padding:10px; width:110px; color:#000000; font-weight:bold;">Referencia</th>
                                                         <th style="padding:10px; width:110px; color:#000000; font-weight:bold;">Fecha</th>
                                                         <th style="padding:10px; width:90px; color:#000000; font-weight:bold;">Horas TE</th>
@@ -254,14 +370,17 @@ async function procesarPDFsAuditoria(input) {
         if (!tbody) return;
 
         const d = datosDefault || {};
+        const alerta = d.exacta === false;
         const tr = document.createElement('tr');
         tr.style.borderBottom = '1px solid var(--rule)';
+        tr.dataset.exacta = alerta ? '0' : '1';
+        if (d.archivo) tr.title = 'PDF: ' + d.archivo;
         tr.innerHTML = `
             <td style="padding:6px;"><input type="text" class="rec-cat" value="${d.cat || ''}" placeholder="04" style="width:100%; padding:4px;" oninput="actualizarTablaAuditoria()"></td>
             <td style="padding:6px;"><input type="text" class="rec-num" value="${d.recibo || ''}" placeholder="033780" style="width:100%; padding:4px;" oninput="actualizarTablaAuditoria()"></td>
             <td style="padding:6px;"><input type="text" class="rec-ref" value="${d.ref || ''}" placeholder="20260323" style="width:100%; padding:4px;" oninput="actualizarTablaAuditoria()"></td>
             <td style="padding:6px;"><input type="text" class="rec-fecha" value="${d.fecha || ''}" placeholder="2026-04-24" style="width:100%; padding:4px;" oninput="actualizarTablaAuditoria()"></td>
-            <td style="padding:6px;"><input type="number" step="0.01" class="rec-hrs" value="${d.horas !== undefined ? d.horas : ''}" placeholder="18" style="width:100%; padding:4px;" oninput="actualizarTablaAuditoria()"></td>
+            <td style="padding:6px;"><input type="number" step="0.01" class="rec-hrs" value="${d.horas !== undefined ? d.horas : ''}" placeholder="18" style="width:100%; padding:4px;" oninput="actualizarTablaAuditoria()">${alerta ? ' <span title="El monto de 1130 no da un numero entero de horas con ningun nivel del tabulador: el recibo probablemente mezcla dos niveles en la misma semana. Revisa el nivel de esa catorcena." style="cursor:help;">⚠️</span>' : ''}</td>
             <td style="padding:6px;"><input type="number" step="0.01" class="rec-pagado" value="${d.pagado !== undefined ? d.pagado : ''}" placeholder="34.51" style="width:100%; padding:4px;" oninput="actualizarTablaAuditoria()"></td>
             <td style="padding:6px;"><input type="number" step="0.01" class="rec-cct" value="${d.calculado !== undefined ? d.calculado : ''}" placeholder="1044.55" style="width:100%; padding:4px;" oninput="actualizarTablaAuditoria()"></td>
             <td style="padding:10px; font-weight:bold; color:var(--red,#B52B27);" class="cell-adeudo">$0.00</td>
@@ -289,8 +408,9 @@ async function procesarPDFsAuditoria(input) {
             const pagado = parseFloat(tr.querySelector('.rec-pagado')?.value) || 0;
             const calculado = parseFloat(tr.querySelector('.rec-cct')?.value) || 0;
             const diferencia = Math.max(0, Math.round((calculado - pagado) * 100) / 100);
+            const exacta = tr.dataset.exacta !== '0';
             const cellAdeudo = tr.querySelector('.cell-adeudo');
-            if (cellAdeudo) cellAdeudo.textContent = `$${diferencia.toFixed(2)}`;
+            if (cellAdeudo) cellAdeudo.textContent = fmtMoney(diferencia);
 
             if (hrs > 0 || pagado > 0 || calculado > 0 || recibo !== 'Pendiente') {
                 acumRecibos++;
@@ -299,8 +419,8 @@ async function procesarPDFsAuditoria(input) {
                 acumCalculado += calculado;
                 acumDif += diferencia;
 
-                lineasTablaMarkdown.push(`| ${cat} | ${recibo} | ${ref || '—'} | ${fecha || '—'} | ${hrs} hrs | $${pagado.toFixed(2)} | $${calculado.toFixed(2)} | **$${diferencia.toFixed(2)}** |`);
-                window._filasPDF.push({ cat, recibo, ref, fecha, hrs, pagado, calculado, diferencia
+                lineasTablaMarkdown.push(`| ${cat} | ${recibo} | ${ref || '—'} | ${fecha || '—'} | ${hrs} hrs${exacta ? '' : ' ⚠'} | ${fmtMoney(pagado)} | ${fmtMoney(calculado)} | **${fmtMoney(diferencia)}** |`);
+                window._filasPDF.push({ cat, recibo, ref, fecha, hrs, pagado, calculado, diferencia, exacta
 
                             });
                             
@@ -315,9 +435,9 @@ async function procesarPDFsAuditoria(input) {
 
         if (elemSemanas) elemSemanas.textContent = acumRecibos;
         if (elemHoras) elemHoras.textContent = acumHrs;
-        if (elemPagado) elemPagado.textContent = `$${acumPagado.toFixed(2)}`;
-        if (elemCalculado) elemCalculado.textContent = `$${acumCalculado.toFixed(2)}`;
-        if (elemDiferencia) elemDiferencia.textContent = `$${acumDif.toFixed(2)}`;
+        if (elemPagado) elemPagado.textContent = fmtMoney(acumPagado);
+        if (elemCalculado) elemCalculado.textContent = fmtMoney(acumCalculado);
+        if (elemDiferencia) elemDiferencia.textContent = fmtMoney(acumDif);
 
         window._reporteDemanda516Texto = `# INFORME DE AUDITORÍA DE TIEMPO PENADO (CLÁUSULA 57 CCT / ART. 68 LFT)\n\n` +
             `**RESUMEN DE AUDITORÍA PROBATORIA**\n` +
@@ -354,10 +474,10 @@ async function procesarPDFsAuditoria(input) {
                     <td>${f.recibo}</td>
                     <td style="text-align:center;">${f.ref || '—'}</td>
                     <td style="text-align:center;">${f.fecha || '—'}</td>
-                    <td style="text-align:center;">${f.hrs} hrs</td>
-                    <td style="text-align:right;">$${f.pagado.toFixed(2)}</td>
-                    <td style="text-align:right; color:#8a6d3b;">$${f.calculado.toFixed(2)}</td>
-                    <td style="text-align:right; font-weight:bold; color:#B52B27;">$${f.diferencia.toFixed(2)}</td>
+                    <td style="text-align:center;">${f.hrs} hrs${f.exacta === false ? ' ⚠' : ''}</td>
+                    <td style="text-align:right;">${fmtMoney(f.pagado)}</td>
+                    <td style="text-align:right; color:#8a6d3b;">${fmtMoney(f.calculado)}</td>
+                    <td style="text-align:right; font-weight:bold; color:#B52B27;">${fmtMoney(f.diferencia)}</td>
                 </tr>
             `;
         });
@@ -397,7 +517,7 @@ async function procesarPDFsAuditoria(input) {
                     <thead>
                         <tr>
                             <th style="width:70px; text-align:center;">Catorcena</th>
-                            <th>No. Recibo (Prueba Documental)</th>
+                            <th>No. Recibo</th>
                             <th style="width:90px; text-align:center;">Referencia</th>
                             <th style="width:90px; text-align:center;">Fecha</th>
                             <th style="width:80px; text-align:center;">Horas TE</th>
